@@ -2516,11 +2516,28 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
-    // Force SOS incoming-only mode for custom build
-    hbb_common::config::HARD_SETTINGS
-        .write()
-        .unwrap()
-        .insert("conn-type".to_owned(), "incoming".to_owned());
+    // Newegg custom build (values come from build-time env, see build-*-only.yml):
+    // NE_SOS=1 -> incoming-only SOS client; otherwise full client (IT edition).
+    if option_env!("NE_SOS") == Some("1") {
+        hbb_common::config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("conn-type".to_owned(), "incoming".to_owned());
+    }
+    // Default to the in-house server so a missing/empty config (e.g. macOS root
+    // service config) never falls back to the public servers.
+    if let (Some(host), Some(key)) = (option_env!("NE_RS_HOST"), option_env!("NE_RS_KEY")) {
+        if !host.is_empty() && !key.is_empty() {
+            let mut d = hbb_common::config::DEFAULT_SETTINGS.write().unwrap();
+            d.insert("custom-rendezvous-server".to_owned(), host.to_owned());
+            d.insert("relay-server".to_owned(), host.to_owned());
+            d.insert("key".to_owned(), key.to_owned());
+            hbb_common::config::DEFAULT_LOCAL_SETTINGS
+                .write()
+                .unwrap()
+                .insert("enable-check-update".to_owned(), "N".to_owned());
+        }
+    }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

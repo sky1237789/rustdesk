@@ -2,15 +2,21 @@ name: Build macOS ARM64 Only
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'sos = incoming-only SOS client, it = full client for IT'
+        type: choice
+        options: [sos, it]
+        default: sos
 
 env:
   MAC_RUST_VERSION: "1.81"
-  # Apple Silicon must use Flutter 3.44 (3.24.5 engine crashes, rustdesk#16817), same as upstream 1.5.3
+  # Apple Silicon must use Flutter 3.44 (3.24.5 engine crashes, rustdesk#16817), same as upstream 1.5.5
   FLUTTER_MACOS_ARM_VERSION: "3.44.9"
-  FLUTTER_BRIDGE_VERSION: "3.44.8"
+  FLUTTER_BRIDGE_VERSION: "3.44.9"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
-  VERSION: "1.5.3"
+  VERSION: "1.5.5"
   FLUTTER_RUST_BRIDGE_VERSION: "1.80.1"
   CARGO_EXPAND_VERSION: "1.0.95"
 
@@ -75,7 +81,17 @@ jobs:
     name: build-macos-arm64
     needs: generate-bridge
     runs-on: macos-15
+    env:
+      NE_SOS: ${{ inputs.variant == 'sos' && '1' || '0' }}
+      NE_RS_HOST: ${{ secrets.NE_RS_HOST }}
+      NE_RS_KEY: ${{ secrets.NE_RS_KEY }}
     steps:
+      - name: Check build secrets
+        shell: bash
+        run: |
+          [ -n "$NE_RS_HOST" ] && [ -n "$NE_RS_KEY" ] || { echo "repo secrets NE_RS_HOST / NE_RS_KEY missing"; exit 1; }
+          echo "variant=${{ inputs.variant }} NE_SOS=$NE_SOS"
+
       - name: Export cache env
         uses: actions/github-script@v6
         with:
@@ -175,10 +191,11 @@ jobs:
       - name: Zip app (preserve symlinks/structure)
         run: |
           cd flutter/build/macos/Build/Products/Release
-          ditto -c -k --sequesterRsrc --keepParent RustDesk.app RustDesk-sos-macos-arm64.zip
+          ditto -c -k --sequesterRsrc --keepParent RustDesk.app RustDesk-${{ inputs.variant }}-macos-arm64.zip
 
       - name: Upload artifact
         uses: actions/upload-artifact@master
         with:
-          name: rustdesk-sos-macos-arm64
-          path: flutter/build/macos/Build/Products/Release/RustDesk-sos-macos-arm64.zip
+          name: rustdesk-${{ inputs.variant }}-macos-arm64
+          path: flutter/build/macos/Build/Products/Release/RustDesk-${{ inputs.variant }}-macos-arm64.zip
+          retention-days: 1

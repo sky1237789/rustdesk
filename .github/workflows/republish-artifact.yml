@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   republish:
@@ -29,10 +30,18 @@ jobs:
       - name: List downloaded files
         run: ls -laR ./out | head -100
 
-      - name: Pack whole artifact into one zip (keeps subfolders like data/)
+      - name: Pack whole artifact into one zip (keeps subfolders like data/), encrypted
+        # The repo is public and the build embeds the in-house server: only publish an
+        # AES-256 encrypted blob (openssl enc -aes-256-cbc -pbkdf2, password = NE_PACK_PASS).
+        env:
+          NE_PACK_PASS: ${{ secrets.NE_PACK_PASS }}
         run: |
+          [ -n "$NE_PACK_PASS" ] || { echo "repo secret NE_PACK_PASS missing"; exit 1; }
           mkdir -p ./pub
-          cd ./out && zip -qry ../pub/${{ github.event.inputs.artifact_name }}.zip . && cd ..
+          cd ./out && zip -qry ../plain.zip . && cd ..
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in plain.zip -out ./pub/${{ github.event.inputs.artifact_name }}.zip.enc -pass env:NE_PACK_PASS
+          rm -f plain.zip
+          sha256sum ./pub/*
           ls -la ./pub
 
       - name: Publish release
