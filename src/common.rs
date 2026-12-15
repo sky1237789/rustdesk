@@ -2524,6 +2524,12 @@ pub fn load_custom_client() {
             .unwrap()
             .insert("conn-type".to_owned(), "incoming".to_owned());
     }
+    // We run the free server (no Pro console on :21114): never register this device to an
+    // API server, so no /api/heartbeat or /api/sysinfo calls and no admin.rustdesk.com fallback.
+    hbb_common::config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .insert("register-device".to_owned(), "N".to_owned());
     // Default to the in-house server so a missing/empty config (e.g. macOS root
     // service config) never falls back to the public servers.
     if let (Some(host), Some(key)) = (option_env!("NE_RS_HOST"), option_env!("NE_RS_KEY")) {
