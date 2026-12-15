@@ -1,5 +1,7 @@
 name: Build macOS ARM64 Only
 
+run-name: Build macOS ${{ inputs.variant }} (${{ inputs.runner }})
+
 on:
   workflow_dispatch:
     inputs:

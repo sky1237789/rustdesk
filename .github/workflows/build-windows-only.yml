@@ -1,5 +1,7 @@
 name: Build Windows x64 Only
 
+run-name: Build Windows ${{ inputs.variant }}
+
 on:
   workflow_dispatch:
     inputs:
