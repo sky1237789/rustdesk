@@ -112,11 +112,23 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Provide unzip for flutter-action
+        # 2026-12 windows-2022 image: Git bash no longer has unzip, flutter-action v2.12.0's
+        # setup.sh needs it (otherwise Flutter silently isn't installed).
+        shell: bash
+        run: |
+          command -v unzip || choco install -y unzip
+          command -v unzip
+
       - name: Install Flutter
         uses: subosito/flutter-action@v2.12.0
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Check Flutter is installed
+        shell: bash
+        run: flutter --version
 
       - name: Replace engine with rustdesk custom flutter engine
         continue-on-error: true
