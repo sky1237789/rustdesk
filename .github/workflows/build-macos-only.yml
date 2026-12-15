@@ -8,6 +8,11 @@ on:
         type: choice
         options: [sos, it]
         default: sos
+      runner:
+        description: 'macOS arm64 runner (macos-26 = what upstream 1.5.5 uses; try it when macos-15 has no capacity)'
+        type: choice
+        options: [macos-15, macos-26]
+        default: macos-15
 
 env:
   MAC_RUST_VERSION: "1.81"
@@ -80,7 +85,7 @@ jobs:
   build-macos-arm64:
     name: build-macos-arm64
     needs: generate-bridge
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     env:
       NE_SOS: ${{ inputs.variant == 'sos' && '1' || '0' }}
       NE_RS_HOST: ${{ secrets.NE_RS_HOST }}
