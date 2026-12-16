@@ -2530,6 +2530,13 @@ pub fn load_custom_client() {
         .write()
         .unwrap()
         .insert("register-device".to_owned(), "N".to_owned());
+    // No IPv6 punch and no WebRTC: both would query public STUN servers
+    // (cloudflare/google/antisip/nextcloud). Forced, config files cannot turn them back on.
+    {
+        let mut o = hbb_common::config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
+        o.insert("enable-ipv6-punch".to_owned(), "N".to_owned());
+        o.insert("enable-webrtc".to_owned(), "N".to_owned());
+    }
     // Default to the in-house server so a missing/empty config (e.g. macOS root
     // service config) never falls back to the public servers.
     if let (Some(host), Some(key)) = (option_env!("NE_RS_HOST"), option_env!("NE_RS_KEY")) {
@@ -2837,6 +2844,12 @@ async fn test_bind_ipv6() -> ResultType<SocketAddr> {
 }
 
 pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
+    // Newegg build: in-house IPv4-only network, never probe the public STUN servers.
+    // Upstream calls this at --server start (test_nat_type) and on incoming IPv6 punch
+    // without checking the option, so gate it here for every caller.
+    if option_env!("NE_RS_HOST").map_or(false, |h| !h.is_empty()) || !get_ipv6_punch_enabled() {
+        return None;
+    }
     {
         // One look and one claim of the minute, under one lock: two connections arriving
         // together would otherwise both find it over and both probe.

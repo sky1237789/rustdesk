@@ -189,6 +189,15 @@ jobs:
       - name: Download sciter.dll
         run: Invoke-WebRequest -Uri https://github.com/c-smile/sciter-sdk/raw/master/bin.win/x64/sciter.dll -OutFile sciter.dll
 
+      - name: Apply Newegg icon
+        run: |
+          $ico = "res\ne\${{ inputs.variant }}\app_icon.ico"
+          if (-not (Test-Path $ico)) { throw "missing $ico" }
+          Copy-Item $ico flutter\windows\runner\resources\app_icon.ico -Force
+          Copy-Item $ico res\tray-icon.ico -Force
+          Copy-Item $ico res\icon.ico -Force
+          Get-FileHash flutter\windows\runner\resources\app_icon.ico, $ico
+
       - name: Build
         run: |
           python3 .\build.py --portable --hwcodec --flutter --vram --skip-portable-pack
